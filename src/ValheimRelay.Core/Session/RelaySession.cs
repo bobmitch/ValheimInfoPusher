@@ -65,6 +65,7 @@ namespace ValheimRelay.Core.Session
         private readonly PositionThrottle _throttle;
         private readonly MarkerStore _markers = new MarkerStore();
         private readonly FogSync _fog;
+        private readonly EventSync _events = new EventSync();
         private readonly IFogSource? _fogSource;
         private readonly Backoff _backoff;
         private readonly Backoff _relayFullBackoff;
@@ -120,6 +121,10 @@ namespace ValheimRelay.Core.Session
         private bool _fogMapValid;
         private double? _advertisedFog;
         private bool _fogReadWarned;
+
+        // World events (§3.8). Only consulted after a refused send, so that a
+        // queue that stays full is retried once a second and not every frame.
+        private TimeSpan _eventsRetryAt;
 
         public RelaySession(
             SessionOptions options,
@@ -200,6 +205,8 @@ namespace ValheimRelay.Core.Session
             _markers.Clear();
             _markerSequence = 0;
             _fog.Reset();
+            _events.Reset();
+            _eventsRetryAt = TimeSpan.Zero;
             _advertisedFog = null;
             _codeShownToPlayer = null;
             _deliberateCloses = 0;
@@ -231,6 +238,7 @@ namespace ValheimRelay.Core.Session
             _markers.Clear();
             _fog.Enabled = false;
             _fog.OnConnectionChanged();
+            _events.Reset();
             _activeCode = null;
             _codeShownToPlayer = null;
             _isCreator = false;
@@ -358,6 +366,14 @@ namespace ValheimRelay.Core.Session
             // answer does — a map should start asking for tiles when sharing
             // turns on, and stop drawing a player the moment it turns off.
             if (!Nullable.Equals(FogAdvertisement(), _advertisedFog)) SendHello();
+
+            // §3.8: only when the list has changed since this connection was
+            // last told. After hello, so a map knows whose list it is.
+            if (_events.IsDue && now >= _eventsRetryAt)
+            {
+                if (SendEvents()) _log.Info("world events on the map: " + _events.Current.Count);
+                else _eventsRetryAt = now + TimeSpan.FromSeconds(1);
+            }
 
             if (_fogMapValid) _fog.Tick(now, _fogMap);
         }
@@ -505,20 +521,43 @@ namespace ValheimRelay.Core.Session
             return true;
         }
 
-        private void EnqueueReliable(string frame)
+        /// <summary>
+        /// The world events active right now (§3.8). Pass the whole list each
+        /// time, empty included: working out whether it changed is done here.
+        /// Accepted in any running state, so a list read while connecting is
+        /// sent as soon as the session is up.
+        /// </summary>
+        public void SubmitEvents(IReadOnlyList<WorldEvent> events)
+        {
+            if (_state == SessionState.Idle || _state == SessionState.Stopped) return;
+            _events.Submit(events);
+        }
+
+        private bool SendEvents()
+        {
+            if (!EnqueueReliable(FrameCodec.WriteEvents(_events.Current))) return false;
+            _events.MarkSent();
+            return true;
+        }
+
+        /// <summary>False if the frame was refused and will never be sent.</summary>
+        private bool EnqueueReliable(string frame)
         {
             if (!FrameCodec.FitsInFrame(frame))
             {
                 // Over MAX_MESSAGE_BYTES the relay drops the connection (§1.5).
                 // Refusing here turns a mysterious disconnect into one log line.
                 _log.Warn("refusing oversized frame (" + FrameCodec.MeasureBytes(frame) + " bytes)");
-                return;
+                return false;
             }
 
             if (!_outbound.EnqueueReliable(frame))
             {
                 _log.Warn("outbound queue full; dropped a frame");
+                return false;
             }
+
+            return true;
         }
 
         private void SendHello()
@@ -537,7 +576,8 @@ namespace ValheimRelay.Core.Session
         }
 
         /// <summary>
-        /// Answer <c>request_state</c> (§3.5): hello, then every marker we own.
+        /// Answer <c>request_state</c> (§3.5): hello, the world events (§3.8),
+        /// then every marker we own.
         /// The caller's position follows on the next <see cref="SubmitPosition"/>,
         /// which the reset below forces past the dead-band.
         /// </summary>
@@ -547,6 +587,13 @@ namespace ValheimRelay.Core.Session
             _lastStateReplayAt = _clock.Elapsed;
 
             SendHello();
+            if (_events.BelongsInReplay && !SendEvents())
+            {
+                // Refused, so the asking map has nothing. Forgetting what was
+                // sent makes the list due again, and TickActive retries it.
+                _events.OnConnectionChanged();
+            }
+
             foreach (var marker in _markers.Snapshot())
             {
                 EnqueueReliable(FrameCodec.WriteMarker(marker));
@@ -671,6 +718,7 @@ namespace ValheimRelay.Core.Session
             // player they have not had fog from and ask for a snapshot (§3.7).
             // Nothing recorded against the last connection applies.
             _fog.OnConnectionChanged();
+            _events.OnConnectionChanged();
 
             // Read again now the state is Active, so this hello already carries
             // the opt-in rather than a second hello following it next tick.
@@ -718,6 +766,7 @@ namespace ValheimRelay.Core.Session
         {
             _outbound.Clear();
             _fog.OnConnectionChanged();
+            _events.OnConnectionChanged();
 
             if (_state == SessionState.Stopped) return;
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.5
+
+- Jotun invasions on the web map. Active invasions show as circles, wherever
+  they are in the world, including ones that began before you or a viewer
+  joined, and they go when the invasion ends. On by default; `ShareInvasions`
+  turns it off. In a No Map world this shows viewers something the game hides.
+
 ## 0.1.4
 
 - Fog of war on the web map. Turn on `ShareMyFog` (off by default) and the map

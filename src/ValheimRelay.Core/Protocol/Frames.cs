@@ -174,6 +174,47 @@ namespace ValheimRelay.Core.Protocol
         public bool IsRemove => string.Equals(Op, MarkerOps.Remove, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// One of the game's persistent events (§3.8) — today, a jotun invasion: a
+    /// circle on the map that stays until a player ends it.
+    /// </summary>
+    public readonly struct WorldEvent : IEquatable<WorldEvent>
+    {
+        private readonly string? _kind;
+
+        public WorldEvent(int id, string? kind, double x, double z, double radius)
+        {
+            Id = id;
+            _kind = kind;
+            X = x;
+            Z = z;
+            Radius = radius;
+        }
+
+        /// <summary>The game's own event id, so every mod in a world names one event the same way.</summary>
+        public int Id { get; }
+
+        /// <summary>The game's internal name, never display text: the map owns the wording.</summary>
+        public string Kind => _kind ?? string.Empty;
+
+        public double X { get; }
+        public double Z { get; }
+
+        /// <summary>Metres.</summary>
+        public double Radius { get; }
+
+        public bool Equals(WorldEvent other)
+            => Id == other.Id
+                && X.Equals(other.X)
+                && Z.Equals(other.Z)
+                && Radius.Equals(other.Radius)
+                && string.Equals(Kind, other.Kind, StringComparison.Ordinal);
+
+        public override bool Equals(object? obj) => obj is WorldEvent other && Equals(other);
+
+        public override int GetHashCode() => Id;
+    }
+
     /// <summary>One entry of <c>welcome.players</c> (§1.2).</summary>
     public readonly struct RosterEntry
     {

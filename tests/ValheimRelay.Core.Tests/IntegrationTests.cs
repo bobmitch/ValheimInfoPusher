@@ -206,6 +206,56 @@ namespace ValheimRelay.Core.Tests
             Assert.Equal(SessionState.Active, host.Session.State);
         }
 
+        /// <summary>
+        /// §3.8's reason to exist: the invasion started, and was sent, before
+        /// this browser opened.
+        /// </summary>
+        [SkippableFact]
+        public async Task AMapThatJoinsAfterAnInvasionStartedStillLearnsOfIt()
+        {
+            Xunit.Skip.If(NoToolchain, "the Go toolchain is not available");
+
+            using var host = new SessionHost(_relay!.Url);
+            var code = await host.StartAndWaitForCodeAsync();
+
+            using var early = await StubMap.ConnectAsync(_relay.Url, code);
+            await early.WaitForAsync(FrameTypes.Hello);
+            host.Invoke(s => s.SubmitEvents(new[] { new WorldEvent(4, "jotun_invasion", 2310.5, -1874.2, 212.4) }));
+            await early.WaitForAsync(FrameTypes.Events);
+
+            using var late = await StubMap.ConnectAsync(_relay.Url, code);
+            var frame = await late.WaitForAsync(FrameTypes.Events);
+
+            var invasion = Assert.Single(frame["list"].AsArray());
+            Assert.Equal(4, invasion["id"].AsLong());
+            Assert.Equal(2310.5, invasion["x"].AsDouble(), 1);
+            Assert.False(string.IsNullOrEmpty(frame["playerId"].AsString()));
+        }
+
+        /// <summary>
+        /// The game already draws invasions for every player, so a peer mod must
+        /// not be sent them. That is why this is not a <c>marker</c>.
+        /// </summary>
+        [SkippableFact]
+        public async Task InvasionsDoNotReachOtherMods()
+        {
+            Xunit.Skip.If(NoToolchain, "the Go toolchain is not available");
+
+            using var host = new SessionHost(_relay!.Url);
+            var code = await host.StartAndWaitForCodeAsync();
+
+            using var peer = await StubMap.ConnectAsync(_relay.Url, code, requestState: false, role: "mod");
+            await peer.WaitForAsync(FrameTypes.Welcome);
+
+            // The marker is sent after the events, on one ordered connection, so
+            // its arrival first proves the events frame was not on its way.
+            host.Invoke(s => s.SubmitEvents(new[] { new WorldEvent(1, "jotun_invasion", 1, 2, 200) }));
+            await Task.Delay(200);
+            host.Invoke(s => s.AddMarker(5, 6, "after", "ore"));
+
+            Assert.Equal(FrameTypes.Marker, await peer.NextTypeAsync());
+        }
+
         [SkippableFact]
         public async Task ADroppedConnectionResumesTheSameRoom()
         {

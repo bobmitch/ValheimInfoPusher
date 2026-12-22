@@ -135,6 +135,30 @@ namespace ValheimRelay.Core.Protocol
                 .ToString();
         }
 
+        /// <summary>
+        /// Every active world event (§3.8). Always the complete list, so a map
+        /// replaces what it had from this mod and an empty list clears it.
+        /// </summary>
+        public static string WriteEvents(IReadOnlyList<WorldEvent> events)
+        {
+            var w = new JsonWriter();
+            w.BeginObject()
+                .Prop("type", FrameTypes.Events)
+                .Prop("v", ProtocolVersion.Current)
+                .Name("list").BeginArray();
+            foreach (var e in events)
+            {
+                w.BeginObject()
+                    .Prop("id", e.Id)
+                    .Prop("kind", e.Kind)
+                    .Prop("x", e.X, 1)
+                    .Prop("z", e.Z, 1)
+                    .Prop("r", e.Radius, 1)
+                    .EndObject();
+            }
+            return w.EndArray().EndObject().ToString();
+        }
+
         // ----------------------------------------------------------------- read
 
         /// <summary>

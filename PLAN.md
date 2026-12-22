@@ -551,6 +551,51 @@ everyone in the room by installing a mod.
   give or take the reveal radius and 20 s. A player who hid their position would
   be broadcasting it anyway.
 
+### 3.8 World events — `events`
+
+**Status: implemented in the mod and the map, never run in a game.**
+
+```json
+{ "type": "events", "v": 1, "list": [
+  { "id": 4, "kind": "jotun_invasion", "x": 2310.5, "z": -1874.2, "r": 212.4 }
+] }
+```
+
+Mod → maps: the game's active *persistent events*. Today the only kind is the
+jotun invasion, a circle that stays on the map until a player ends it.
+
+- **`list` is complete, and replaces** whatever this mod sent before. There is no
+  add or remove. An empty list means there are none.
+- `id` is the game's event id, the same from every mod in the world. A map holds
+  one list per `playerId`, drops it on `player_left`, and draws one circle per
+  `id` across all of them.
+- `kind` is the game's internal name, not display text. The map owns the wording,
+  and shows a kind it does not know as a generic event.
+- `r` is the radius in metres. At most 32 entries, so it always fits one frame.
+
+**When the mod sends it:**
+
+1. When the list differs from the last one sent on this connection. A connection
+   starts from "none", so a world with no events sends nothing at all.
+2. In reply to `request_state` (§3.5), between `hello` and the markers, under the
+   same cooldown. This is how a map opened after an invasion began learns of it.
+   Left out if there are none and this connection has never sent any.
+
+There is no heartbeat, and the 60 s `hello` does not carry it.
+
+**Not a `marker`**, because a marker has no radius, and because the relay sends
+markers to peer mods, whose game already draws the event.
+
+**Game data:** `PersistentEventSystem.instance.m_activePersistentEvents.list`,
+read once a second. The server sends every client the full list on each change
+and when a client joins, so one modded player sees every event in the world and
+the server needs no mod. The game rewrites that list in place, so it is copied.
+
+`ShareInvasions` (default `true`) turns it off, live, by sending an empty list.
+It does not depend on `ShareMyPosition`: an invasion says nothing about where a
+player is. In a No Map world this shows something the game hides, which is
+accepted because the live map already shows positions there.
+
 ---
 
 ## 4. Mod architecture
@@ -811,6 +856,7 @@ no edits):
 | `ShareMyPosition`    | `true`               | Opt out, stay in the session      |
 | `ShareHealth`        | `true`               | Gates `hp`/`maxHp` in §3.2       |
 | `ShareMyFog`         | `false`              | Opt in; `FogInterval` in §3.7     |
+| `ShareInvasions`     | `true`               | Jotun invasions, §3.8            |
 | `PositionInterval`   | `1.0` s              | Clamp to ≥ 0.5 s                 |
 | `AcceptMapMarkers`   | `true`               | Map → in-game pins               |
 | `ToggleKey`          | `F8`                 | Held with Shift by default        |
