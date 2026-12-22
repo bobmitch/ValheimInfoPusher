@@ -1,10 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.1.5
 
-- Sends active jotun invasions to the web map, including ones that began before
-  you or a viewer joined. Needs a web map version that draws them. On by
-  default; `ShareInvasions` turns it off.
+- Jotun invasions on the web map. Active invasions show as circles, wherever
+  they are in the world, including ones that began before you or a viewer
+  joined, and they go when the invasion ends. On by default; `ShareInvasions`
+  turns it off. In a No Map world this shows viewers something the game hides.
 
 ## 0.1.4
 
