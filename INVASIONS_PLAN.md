@@ -3,8 +3,8 @@
 Show active jotun invasions on the web map in live-viewer mode, including for a
 viewer who opens the map after the invasion started.
 
-Status: **mod side built and tested outside the game** (wire contract in
-`PLAN.md` §3.8). The map side and every in-game check are still to do. Section numbers (§) refer to `PLAN.md`.
+Status: **both sides built and tested outside the game** (wire contract in
+`PLAN.md` §3.8). Every in-game check is still to do, and neither side is released. Section numbers (§) refer to `PLAN.md`.
 
 ## Summary
 

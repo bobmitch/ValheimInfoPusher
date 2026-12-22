@@ -553,8 +553,7 @@ everyone in the room by installing a mod.
 
 ### 3.8 World events — `events`
 
-**Status: implemented in the mod, never run in a game.** The map side is planned
-in `INVASIONS_PLAN.md`.
+**Status: implemented in the mod and the map, never run in a game.**
 
 ```json
 { "type": "events", "v": 1, "list": [

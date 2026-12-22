@@ -18,7 +18,7 @@ implementing it turned up**, and is the first thing to read after the plan.
 | M5 — resilience | **Done in `Core`.** Reconnect and reclaim unverified in-game |
 | M6 — packaging | **Done.** `build.ps1 -Package` assembles the Thunderstore zip. Releases are published there; [`packaging/CHANGELOG.md`](packaging/CHANGELOG.md) lists them |
 | §3.7 — fog of war | **Code complete, never run in a game.** Opt-in (`ShareMyFog`, off by default). See below |
-| §3.8 — jotun invasions | **Mod side code complete, never run in a game.** The web map does not draw them yet; see [`INVASIONS_PLAN.md`](INVASIONS_PLAN.md) |
+| §3.8 — jotun invasions | **Code complete in the mod and the web map, never run in a game.** See [`INVASIONS_PLAN.md`](INVASIONS_PLAN.md) |
 
 **The web map is live** at `https://bobmitch.com/valheim`, built in its own
 repository. Positions, markers and pings in both directions work end to end
