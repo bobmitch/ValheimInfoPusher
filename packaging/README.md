@@ -87,6 +87,11 @@ viewers see a map you are playing without. It stays off while
 `ShareMyPosition` is off, because the edge of the fog moving would give your
 position away anyway.
 
+**Jotun invasions are shared** so the map can show the same circles your in-game
+map does. They are places in the world, not anything about you. In a No Map world
+this shows viewers something the game hides from you; `ShareInvasions = false`
+turns it off.
+
 **Streaming, or sharing the code widely?** `StreamerMode = true` makes the
 session one-way: viewers see you exactly as before, and nothing they do reaches
 your game — no pings, no pins on your minimap. It overrides `AcceptMapPings` and
@@ -121,6 +126,7 @@ Everything is defaulted; a fresh install needs no edits.
 | `AcceptMapPings` | `true` | Let the map ping your game |
 | `ShareMyPings` | `true` | Send the pings you make in game to the map |
 | `ShareMyFog` | `false` | Show the map what you have explored. Needs `ShareMyPosition` |
+| `ShareInvasions` | `true` | Show active jotun invasions on the map |
 | `PositionInterval` | `1.0` | Seconds between updates, minimum 0.5 |
 | `FogInterval` | `20` | Seconds between fog-of-war updates, 5 to 300 |
 | `ToggleKey` | `F8` | Shows the panel, held with Shift |

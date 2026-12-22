@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Text;
 using UnityEngine;
 using ValheimRelay.Core.Protocol;
@@ -1320,6 +1321,62 @@ namespace ValheimRelay.Plugin
             {
                 return null;
             }
+        }
+
+        // -------------------------------------------------------- world events
+
+        private bool _eventsUnavailableLogged;
+
+        /// <summary>
+        /// The game's active persistent events (§3.8). The server sends every
+        /// client the full list, so this sees invasions anywhere in the world,
+        /// including ones started before this player joined. False while the
+        /// world is still loading, or if this build keeps them somewhere else.
+        /// </summary>
+        public bool TryReadEvents(out IReadOnlyList<WorldEvent> events)
+        {
+            events = Array.Empty<WorldEvent>();
+            try
+            {
+                var read = ReadPersistentEvents();
+                if (read == null) return false;
+                events = read;
+                return true;
+            }
+            catch (Exception ex)
+            {
+                if (!_eventsUnavailableLogged)
+                {
+                    _eventsUnavailableLogged = true;
+                    _log.Warn("jotun invasions cannot be shared on this game build: " + Unwrap(ex).Message
+                        + ". Everything else is unaffected.");
+                }
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Kept out of line on purpose. A build without these types or fields
+        /// fails when this method is compiled, not when it runs, so inlining it
+        /// would move that failure outside the caller's catch.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static List<WorldEvent>? ReadPersistentEvents()
+        {
+            var system = PersistentEventSystem.instance;
+            if (system == null) return null;
+
+            var result = new List<WorldEvent>();
+            var active = system.m_activePersistentEvents?.list;
+            if (active == null) return result;
+
+            foreach (var e in active)
+            {
+                if (e == null) continue;
+                result.Add(new WorldEvent(
+                    e.eventId, e.Source?.internalName, e.position.x, e.position.z, e.radius));
+            }
+            return result;
         }
 
         /// <summary>A local-only chat line. Never used for anything secret (§5.3).</summary>

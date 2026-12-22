@@ -22,6 +22,9 @@ namespace ValheimRelay.Core.Protocol
         // Fog of war (§3.7): tiles mod → maps, snapshot requests map → mods.
         public const string Fog = "fog";
         public const string RequestFog = "request_fog";
+
+        // World events (§3.8): the whole current list, mod → maps.
+        public const string Events = "events";
     }
 
     /// <summary>Protocol version carried on every frame as <c>v</c>.</summary>

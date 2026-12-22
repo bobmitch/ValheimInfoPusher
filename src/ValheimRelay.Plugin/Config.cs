@@ -96,6 +96,11 @@ namespace ValheimRelay.Plugin
                 + "else's. Has no effect while ShareMyPosition is off, because the edge of the fog moving "
                 + "would give your position away anyway.");
 
+            ShareInvasions = file.Bind("Privacy", "ShareInvasions", true,
+                "Show active jotun invasions on the web map, the same circles the in-game map draws. They "
+                + "are places in the world, not anything about you, so this works with ShareMyPosition off. "
+                + "In a No Map world the web map will show where they are even though the game does not.");
+
             PositionInterval = file.Bind("Performance", "PositionInterval", 1.0f,
                 new ConfigDescription(
                     "Seconds between position updates. Clamped to at least 0.5.",
@@ -144,6 +149,7 @@ namespace ValheimRelay.Plugin
         public ConfigEntry<bool> AcceptMapPings { get; }
         public ConfigEntry<bool> ShareMyPings { get; }
         public ConfigEntry<bool> ShareMyFog { get; }
+        public ConfigEntry<bool> ShareInvasions { get; }
         public ConfigEntry<float> PositionInterval { get; }
         public ConfigEntry<float> FogInterval { get; }
         public ConfigEntry<KeyCode> ToggleKey { get; }

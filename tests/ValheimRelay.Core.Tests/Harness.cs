@@ -303,9 +303,10 @@ namespace ValheimRelay.Core.Tests
         /// the roster in <c>welcome</c> carries no world block, so without it the
         /// map does not know which world to draw until the 60 s hello heartbeat.
         /// </param>
-        public static async Task<StubMap> ConnectAsync(string relayUrl, string code, bool requestState = true)
+        /// <param name="role">"mod" stands in for another player's mod, to see what the relay fans out to one.</param>
+        public static async Task<StubMap> ConnectAsync(string relayUrl, string code, bool requestState = true, string role = "map")
         {
-            var builder = new UriBuilder(relayUrl) { Query = "role=map&code=" + Uri.EscapeDataString(code) };
+            var builder = new UriBuilder(relayUrl) { Query = "role=" + role + "&code=" + Uri.EscapeDataString(code) };
             var socket = new ClientWebSocket();
             await socket.ConnectAsync(builder.Uri, CancellationToken.None);
 
@@ -342,6 +343,18 @@ namespace ValheimRelay.Core.Tests
                 await Task.Delay(25);
             }
             throw new TimeoutException($"no {type} frame arrived");
+        }
+
+        /// <summary>The type of the next frame, whatever it is.</summary>
+        public async Task<string?> NextTypeAsync(TimeSpan? timeout = null)
+        {
+            var deadline = DateTime.UtcNow + (timeout ?? TimeSpan.FromSeconds(15));
+            while (DateTime.UtcNow < deadline)
+            {
+                if (_frames.TryDequeue(out var frame)) return frame["type"].AsString();
+                await Task.Delay(25);
+            }
+            throw new TimeoutException("no frame arrived");
         }
 
         private async Task ReceiveAsync()

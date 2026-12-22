@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Sends active jotun invasions to the web map, including ones that began before
+  you or a viewer joined. Needs a web map version that draws them. On by
+  default; `ShareInvasions` turns it off.
+
 ## 0.1.4
 
 - Fog of war on the web map. Turn on `ShareMyFog` (off by default) and the map

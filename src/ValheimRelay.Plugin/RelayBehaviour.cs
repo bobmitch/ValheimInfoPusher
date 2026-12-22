@@ -41,6 +41,16 @@ namespace ValheimRelay.Plugin
         /// </summary>
         private const int PingRejectionsBeforeWarning = 3;
 
+        /// <summary>
+        /// Seconds between reads of the game's event list (§3.8), the rate the
+        /// in-game map uses. A local read: nothing is sent unless it changed.
+        /// </summary>
+        private const float EventReadInterval = 1f;
+
+        private static readonly WorldEvent[] NoEvents = new WorldEvent[0];
+
+        private float _nextEventReadAt;
+
         public RelaySession? Session => _session;
 
         public string? Code => _session?.Code;
@@ -197,6 +207,7 @@ namespace ValheimRelay.Plugin
 
             _sessionRunning = true;
             _fallbackConsidered = false;
+            _nextEventReadAt = 0f;
             _discoveryDeadline = Time.realtimeSinceStartup + (float)options.DiscoveryWindow.TotalSeconds;
         }
 
@@ -249,6 +260,7 @@ namespace ValheimRelay.Plugin
             _session.SetFogSharing(_plugin.Settings.SharesFog);
 
             SubmitPosition();
+            SubmitEvents();
             _session.Tick();
         }
 
@@ -279,6 +291,17 @@ namespace ValheimRelay.Plugin
             }
 
             _session!.SubmitPosition(sample);
+        }
+
+        private void SubmitEvents()
+        {
+            if (Time.realtimeSinceStartup < _nextEventReadAt) return;
+            _nextEventReadAt = Time.realtimeSinceStartup + EventReadInterval;
+
+            // An empty list rather than silence when the setting is off: it is
+            // read live, and turning it off has to clear what the map is showing.
+            if (!_plugin.Settings.ShareInvasions.Value) _session!.SubmitEvents(NoEvents);
+            else if (_bridge.TryReadEvents(out var events)) _session!.SubmitEvents(events);
         }
 
         private void OnGUI() => _panel.Draw();

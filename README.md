@@ -10,7 +10,7 @@ implementing it turned up**, and is the first thing to read after the plan.
 | Milestone | State |
 |---|---|
 | M0 — spikes | **(a) answered: yes**, in-game. (b) still open — needs a dedicated server |
-| M1 — `Core` and its tests | **Done.** 436 tests, no game required |
+| M1 — `Core` and its tests | **Done.** 456 tests, no game required |
 | M2 — single player, outbound | **Done.** Loads, starts a session in-game, and positions show up on the live web map |
 | M3 — multiplayer, zero typing | Code complete; patches apply on the current game build. Never run with a second player |
 | M4 — inbound markers and pings | **Done.** Pings and markers from the live map arrive in-game. The first ping landed on `Minimap.ShowPointOnMap`, which opens the large map and pings nothing; it goes through `Minimap.AddPing` instead |
@@ -18,6 +18,7 @@ implementing it turned up**, and is the first thing to read after the plan.
 | M5 — resilience | **Done in `Core`.** Reconnect and reclaim unverified in-game |
 | M6 — packaging | **Done.** `build.ps1 -Package` assembles the Thunderstore zip. Releases are published there; [`packaging/CHANGELOG.md`](packaging/CHANGELOG.md) lists them |
 | §3.7 — fog of war | **Code complete, never run in a game.** Opt-in (`ShareMyFog`, off by default). See below |
+| §3.8 — jotun invasions | **Mod side code complete, never run in a game.** The web map does not draw them yet; see [`INVASIONS_PLAN.md`](INVASIONS_PLAN.md) |
 
 **The web map is live** at `https://bobmitch.com/valheim`, built in its own
 repository. Positions, markers and pings in both directions work end to end
